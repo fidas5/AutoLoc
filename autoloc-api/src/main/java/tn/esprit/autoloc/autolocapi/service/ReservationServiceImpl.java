@@ -1,10 +1,10 @@
-
 package tn.esprit.autoloc.autolocapi.service;
 
 import java.time.LocalDate;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,8 +13,10 @@ import tn.esprit.autoloc.autolocapi.domain.Contrat;
 import tn.esprit.autoloc.autolocapi.domain.Reservation;
 import tn.esprit.autoloc.autolocapi.domain.Vehicule;
 
+import tn.esprit.autoloc.autolocapi.dto.ContratResponseDTO;
 import tn.esprit.autoloc.autolocapi.dto.ReservationRequestDTO;
 import tn.esprit.autoloc.autolocapi.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.autolocapi.dto.ReservationWithContratRequestDTO;
 
 import tn.esprit.autoloc.autolocapi.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.autolocapi.mapper.ReservationMapper;
@@ -32,7 +34,14 @@ public class ReservationServiceImpl implements IReservationService {
     private final IClientRepository clientRepository;
     private final IContratRepository contratRepository;
     private final IVehiculeRepository vehiculeRepository;
+
+    private final IContratService contratService;
+
     private final ReservationMapper reservationMapper;
+
+    // =========================
+    // CRUD
+    // =========================
 
     @Override
     @Transactional
@@ -73,7 +82,8 @@ public class ReservationServiceImpl implements IReservationService {
     @Override
     @Transactional
     public ReservationResponseDTO update(
-            Long id, ReservationRequestDTO dto) {
+            Long id,
+            ReservationRequestDTO dto) {
 
         Reservation existante = rechercherReservation(id);
 
@@ -100,6 +110,104 @@ public class ReservationServiceImpl implements IReservationService {
 
         reservationRepository.delete(existante);
     }
+
+    // ==========================================
+    // AFFECTATION 1 : RESERVATION A CLIENT
+    // ==========================================
+
+    @Override
+    @Transactional
+    public ReservationResponseDTO affecterReservationAClient(
+            Long idReservation,
+            String nom,
+            String prenom) {
+
+        Reservation reservation = rechercherReservation(idReservation);
+
+        Client client = clientRepository.findByNomAndPrenom(nom, prenom)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Client introuvable : " + nom + " " + prenom
+                ));
+
+        reservation.setClient(client);
+
+        Reservation saved = reservationRepository.save(reservation);
+
+        return reservationMapper.toResponseDTO(saved);
+    }
+
+    // ==========================================
+    // AFFECTATION 5 : CREER RESERVATION ET CONTRAT
+    // ==========================================
+
+    @Override
+    @Transactional
+    public ReservationResponseDTO creerReservationEtContratAssocie(
+            ReservationWithContratRequestDTO requestDTO) {
+
+        // 1. Vérifier la requête
+        if (requestDTO == null
+                || requestDTO.getReservation() == null
+                || requestDTO.getContrat() == null) {
+
+            throw new IllegalArgumentException(
+                    "Les informations de réservation et de contrat sont obligatoires"
+            );
+        }
+
+        ReservationRequestDTO reservationDTO =
+                requestDTO.getReservation();
+
+        // 2. Vérifier les dates de réservation
+        verifierDates(
+                reservationDTO.getDateDebut(),
+                reservationDTO.getDateFin()
+        );
+
+        // 3. Empêcher l'association à un ancien contrat
+        if (reservationDTO.getContratId() != null) {
+            throw new IllegalArgumentException(
+                    "contratId doit être null : un nouveau contrat sera créé"
+            );
+        }
+
+        // 4. Rechercher le client et le véhicule éventuels
+        Client client = rechercherClient(reservationDTO.getClientId());
+
+        Vehicule vehicule =
+                rechercherVehicule(reservationDTO.getVehiculeId());
+
+        // 5. Créer le contrat avec le service existant
+        // Le calcul des options est géré par le patron Décorateur
+        ContratResponseDTO contratCree =
+                contratService.create(requestDTO.getContrat());
+
+        // 6. Récupérer le contrat créé
+        Contrat contrat = rechercherContrat(contratCree.getId());
+
+        // 7. Créer la réservation
+        Reservation reservation =
+                reservationMapper.toEntity(reservationDTO);
+
+        reservation.setClient(client);
+        reservation.setVehicule(vehicule);
+
+        // 8. Associer le nouveau contrat
+        reservation.setContrat(contrat);
+
+        // 9. Synchroniser la relation bidirectionnelle
+        contrat.setReservation(reservation);
+
+        // 10. Enregistrer la réservation
+        Reservation saved = reservationRepository.save(reservation);
+
+        // 11. Retourner le DTO
+        return reservationMapper.toResponseDTO(saved);
+    }
+
+    // =========================
+    // METHODES PRIVEES
+    // =========================
 
     private Reservation rechercherReservation(Long id) {
 
@@ -145,12 +253,14 @@ public class ReservationServiceImpl implements IReservationService {
 
         if (debut == null || fin == null) {
             throw new IllegalArgumentException(
-                    "Les dates de début et de fin sont obligatoires");
+                    "Les dates de début et de fin sont obligatoires"
+            );
         }
 
         if (fin.isBefore(debut)) {
             throw new IllegalArgumentException(
-                    "La date de fin ne peut pas être antérieure à la date de début");
+                    "La date de fin ne peut pas être antérieure à la date de début"
+            );
         }
     }
 }

@@ -1,15 +1,19 @@
 package tn.esprit.autoloc.autolocapi.mapper;
 
 import org.springframework.stereotype.Component;
+
 import tn.esprit.autoloc.autolocapi.domain.Contrat;
+import tn.esprit.autoloc.autolocapi.dto.ContratDTO;
 import tn.esprit.autoloc.autolocapi.dto.ContratRequestDTO;
 import tn.esprit.autoloc.autolocapi.dto.ContratResponseDTO;
 
 @Component
 public class ContratMapper {
 
-    // Convertir RequestDTO vers Entity
+    // RequestDTO vers Entity
+
     public Contrat toEntity(ContratRequestDTO dto) {
+
         if (dto == null) {
             return null;
         }
@@ -23,13 +27,22 @@ public class ContratMapper {
         return contrat;
     }
 
-    // Convertir Entity vers ResponseDTO
+    // Entity vers ResponseDTO
+
     public ContratResponseDTO toResponseDTO(Contrat contrat) {
+
+        return toContratDTO(contrat);
+    }
+
+    // Entity vers ContratDTO
+
+    public ContratDTO toContratDTO(Contrat contrat) {
+
         if (contrat == null) {
             return null;
         }
 
-        ContratResponseDTO dto = new ContratResponseDTO();
+        ContratDTO dto = new ContratDTO();
 
         dto.setId(contrat.getId());
         dto.setDateSignature(contrat.getDateSignature());

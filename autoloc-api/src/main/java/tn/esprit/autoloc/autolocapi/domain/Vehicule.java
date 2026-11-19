@@ -1,12 +1,13 @@
 package tn.esprit.autoloc.autolocapi.domain;
 
-import jakarta.persistence. *;
+import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.Set;
 
 @Entity
@@ -15,14 +16,11 @@ import java.util.Set;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-
-
 public class Vehicule {
 
     @Id
-    @GeneratedValue(strategy = GenerationType. IDENTITY)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "idvehicule")
-
     private Long id;
 
     @Column(nullable = false, unique = true, length = 20)
@@ -34,14 +32,9 @@ public class Vehicule {
     @Column(nullable = false, length = 50)
     private String modele;
 
-
-
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal tarifJournalier;
 
-
-
-    // Vehicule
     @Enumerated(EnumType.STRING)
     private CategorieVehicule categorie;
 
@@ -57,4 +50,7 @@ public class Vehicule {
     @OneToMany(mappedBy = "vehicule")
     private Set<Reservation> reservations;
 
+    // Relation inverse avec Equipement
+    @ManyToMany(mappedBy = "vehicules")
+    private Set<Equipement> equipements = new HashSet<>();
 }

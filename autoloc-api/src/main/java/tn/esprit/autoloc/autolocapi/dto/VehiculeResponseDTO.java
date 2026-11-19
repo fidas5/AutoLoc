@@ -1,7 +1,7 @@
-
 package tn.esprit.autoloc.autolocapi.dto;
 
 import java.math.BigDecimal;
+import java.util.Set;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -32,4 +32,6 @@ public class VehiculeResponseDTO {
     private StatutVehicule statut;
 
     private Long agenceId;
+
+    private Set<Long> equipementIds;
 }
