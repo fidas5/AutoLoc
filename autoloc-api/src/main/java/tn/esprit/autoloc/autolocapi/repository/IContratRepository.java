@@ -13,4 +13,9 @@ public interface IContratRepository
     List<Contrat> findAllByDateSignature(
             LocalDate dateSignature
     );
+
+    List<Contrat> findByValideTrueAndReservation_DateFinBetween(
+            LocalDate dateDebut,
+            LocalDate dateFin
+    );
 }

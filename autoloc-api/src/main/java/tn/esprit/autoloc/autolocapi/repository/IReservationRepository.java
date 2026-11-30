@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import tn.esprit.autoloc.autolocapi.domain.Reservation;
+import tn.esprit.autoloc.autolocapi.domain.StatutReservation;
 
 public interface IReservationRepository
         extends JpaRepository<Reservation, Long> {
@@ -13,5 +14,10 @@ public interface IReservationRepository
     List<Reservation> findAllByDateDebutAndDateFin(
             LocalDate dateDebut,
             LocalDate dateFin
+    );
+
+    List<Reservation> findByDateFinBeforeAndStatut(
+            LocalDate dateFin,
+            StatutReservation statut
     );
 }
