@@ -11,6 +11,9 @@ import tn.esprit.autoloc.autolocapi.domain.StatutReservation;
 public interface IReservationRepository
         extends JpaRepository<Reservation, Long> {
 
+    List<Reservation> findByClient_IdAndVehicule_IdAndDateFinBetweenOrderByDateFinDesc(
+            Long clientId, Long vehiculeId, LocalDate debut, LocalDate fin);
+
     List<Reservation> findAllByDateDebutAndDateFin(
             LocalDate dateDebut,
             LocalDate dateFin
